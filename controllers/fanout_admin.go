@@ -218,7 +218,7 @@ func (admin *EndpointFanoutAdmin) endpoints(ctx context.Context, includeNotReady
 	replicas := make(map[string]string)
 	for sliceIndex := range slices.Items {
 		slice := &slices.Items[sliceIndex]
-		if !endpointSliceHasPort(slice, admin.endpointPort) {
+		if !endpointSliceHasTCPPort(slice, admin.endpointPort) {
 			continue
 		}
 		for endpointIndex := range slice.Endpoints {
