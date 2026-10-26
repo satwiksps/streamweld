@@ -1,5 +1,9 @@
 .git
 .github
+/bin
+/.docs-site
+**/astro-dist
+**/.pnpm-store
 node_modules
 **/node_modules
 dist
