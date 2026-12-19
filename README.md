@@ -11,7 +11,7 @@ Durable token streams for self-hosted LLM inference.
 [![CI](https://github.com/satwiksps/streamweld/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/satwiksps/streamweld/actions/workflows/ci.yml?query=branch%3Amain)
 [![Documentation](https://readthedocs.org/projects/streamweld/badge/?version=latest)](https://streamweld.readthedocs.io/en/latest/)
 [![Security](https://github.com/satwiksps/streamweld/actions/workflows/security.yml/badge.svg?branch=main)](https://github.com/satwiksps/streamweld/actions/workflows/security.yml?query=branch%3Amain)
-[![Go](https://img.shields.io/badge/Go-1.25%2B-00ADD8?logo=go&logoColor=white)](go.mod)
+[![Go](https://img.shields.io/badge/Go-1.26%2B-00ADD8?logo=go&logoColor=white)](go.mod)
 [![License Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
 </div>
@@ -76,7 +76,7 @@ backends and rollout draining without reading prompts or generated text.
 
 ## Run from source
 
-Requirements: Go 1.25+, Node.js 22.12+, pnpm 11.19, and GNU Make 4+.
+Requirements: Go 1.26+, Node.js 22.12+, pnpm 11.19, and GNU Make 4+.
 
 ```sh
 git clone https://github.com/satwiksps/streamweld.git
