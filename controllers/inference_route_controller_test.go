@@ -23,6 +23,27 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 )
 
+func TestEndpointSliceHasTCPPort(t *testing.T) {
+	t.Parallel()
+	desired, other := int32(8000), int32(8080)
+	tcp, udp, sctp := corev1.ProtocolTCP, corev1.ProtocolUDP, corev1.ProtocolSCTP
+	slice := &discoveryv1.EndpointSlice{Ports: []discoveryv1.EndpointPort{
+		{Protocol: &tcp},
+		{Port: &other, Protocol: &tcp},
+		{Port: &desired, Protocol: &udp},
+		{Port: &desired, Protocol: &sctp},
+	}}
+	if endpointSliceHasTCPPort(slice, desired) {
+		t.Fatal("matched a port without a TCP endpoint at the requested number")
+	}
+	for _, protocol := range []*corev1.Protocol{nil, &tcp} {
+		slice.Ports[0] = discoveryv1.EndpointPort{Port: &desired, Protocol: protocol}
+		if !endpointSliceHasTCPPort(slice, desired) {
+			t.Fatal("missed an explicit or default TCP endpoint")
+		}
+	}
+}
+
 func TestInferenceRouteReadyTransitionProbesThenPushesCompleteSet(t *testing.T) {
 	t.Parallel()
 	fixture := newRouteFixture(t, false, conformance.VerdictSafe)

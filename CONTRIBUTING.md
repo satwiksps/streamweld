@@ -29,7 +29,7 @@ the issue tracker is reserved for actionable defects and proposals. See
 
 The supported development toolchain is:
 
-- Go 1.25 or newer (the repository selects the patched Go 1.26.6 toolchain);
+- Go 1.26 or newer (the repository selects the toolchain specified in `go.mod`);
 - Node.js 22.12 or newer (Node 24 is used in CI);
 - pnpm 11 (the exact package-manager version is declared in `package.json`);
 - GNU Make 4 or newer;

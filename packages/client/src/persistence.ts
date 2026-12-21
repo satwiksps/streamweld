@@ -12,7 +12,7 @@ export interface PersistedStreamCursor {
 }
 
 export function isCanonicalStreamId(value: string): boolean {
-  return canonicalStreamId.test(value);
+  return typeof value === "string" && canonicalStreamId.test(value);
 }
 
 export function validateStreamId(value: string): string {
@@ -23,16 +23,10 @@ export function validateStreamId(value: string): string {
 }
 
 export function validateSequence(value: string): StreamSequence {
-  if (!canonicalSequence.test(value)) {
+  if (typeof value !== "string" || !canonicalSequence.test(value)) {
     throw new StreamProtocolError("stream sequence must be a canonical unsigned decimal integer");
   }
-  let parsed: bigint;
-  try {
-    parsed = BigInt(value);
-  } catch (error) {
-    throw new StreamProtocolError("stream sequence is not an unsigned 64-bit integer", { cause: error });
-  }
-  if (parsed > maxUint64) {
+  if (value.length > 20 || BigInt(value) > maxUint64) {
     throw new StreamProtocolError("stream sequence exceeds uint64");
   }
   return value;
@@ -49,6 +43,9 @@ export function encodePersistedCursor(id: string, lastEventId: StreamSequence): 
 }
 
 export function decodePersistedCursor(value: string): PersistedStreamCursor {
+  if (typeof value !== "string") {
+    throw new StreamPersistenceError("persisted stream checkpoint must be a string");
+  }
   if (value.length > 128) {
     throw new StreamPersistenceError("persisted stream checkpoint is too large");
   }

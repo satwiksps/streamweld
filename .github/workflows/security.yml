@@ -57,7 +57,9 @@ jobs:
           sbom: false
           cache-from: type=gha,scope=security-${{ matrix.target }}
           cache-to: type=gha,mode=max,scope=security-${{ matrix.target }}
-      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+      - name: Check image with Trivy
+        id: trivy
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: image
           image-ref: streamweld-${{ matrix.target }}:security-scan
@@ -66,6 +68,26 @@ jobs:
           severity: CRITICAL,HIGH
           ignore-unfixed: true
           exit-code: 1
+      - name: Explain a failed image check in the run annotations
+        if: failure() && steps.trivy.outcome == 'failure'
+        shell: python
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          import json
+          import os
+          from pathlib import Path
+
+          target = os.environ["TARGET"]
+          report = Path(f"trivy-{target}.sarif")
+          try:
+              runs = json.loads(report.read_text(encoding="utf-8"))["runs"]
+              count = sum(len(run.get("results", [])) for run in runs)
+          except (OSError, ValueError, KeyError, TypeError, AttributeError):
+              detail = "No readable SARIF report. Check scanner setup, database download and image access."
+          else:
+              detail = f"SARIF contains {count} results. Review the scan log and uploaded report."
+          print(f"::error title=Trivy failed for {target}::{detail}")
       - if: always() && steps.build.outcome == 'success'
         uses: github/codeql-action/upload-sarif@v4
         with:

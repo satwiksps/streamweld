@@ -403,7 +403,7 @@ func (reconciler *InferenceRouteReconciler) resolveBackends(
 	var issues []string
 	for sliceIndex := range slices.Items {
 		slice := &slices.Items[sliceIndex]
-		if !endpointSliceHasPort(slice, route.Spec.Backends.Port) {
+		if !endpointSliceHasTCPPort(slice, route.Spec.Backends.Port) {
 			continue
 		}
 		for endpointIndex := range slice.Endpoints {
@@ -613,9 +613,10 @@ func selectedEndpointPod(
 	return byName[endpoint.TargetRef.Name]
 }
 
-func endpointSliceHasPort(slice *discoveryv1.EndpointSlice, desired int32) bool {
+func endpointSliceHasTCPPort(slice *discoveryv1.EndpointSlice, desired int32) bool {
 	for _, port := range slice.Ports {
-		if port.Port != nil && *port.Port == desired {
+		// EndpointPort defaults to TCP when the protocol is omitted.
+		if port.Port != nil && *port.Port == desired && (port.Protocol == nil || *port.Protocol == corev1.ProtocolTCP) {
 			return true
 		}
 	}

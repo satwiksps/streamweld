@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1.7
 
-ARG GO_VERSION=1.26.6
-FROM --platform=$BUILDPLATFORM golang:${GO_VERSION}-alpine3.23 AS build
+ARG GO_VERSION=1.26.12
+FROM --platform=$BUILDPLATFORM golang:${GO_VERSION}-alpine3.24 AS build
 
 WORKDIR /src
 RUN apk add --no-cache ca-certificates

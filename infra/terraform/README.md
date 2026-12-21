@@ -92,6 +92,11 @@ Run `terraform providers schema -json` or inspect `variables.tf` for the full in
 
 ## Validation
 
+The reusable GKE module supports Google provider 7.45 through 8.x. The
+deployment root and the basic example each select a provider series and
+commit their own lock file. When a provider update changes the major version,
+check both roots and the module's shared constraint before updating the locks.
+
 The checked-in topology tests use Terraform's mock provider, so they require no Google Cloud credentials:
 
 ```sh

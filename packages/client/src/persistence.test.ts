@@ -28,6 +28,13 @@ describe("stream cursor persistence", () => {
     expect(() => encodePersistedCursor(id, "18446744073709551616")).toThrow(StreamProtocolError);
   });
 
+  it("rejects non-string inputs from JavaScript before coercing an inexact cursor", () => {
+    // @ts-expect-error JavaScript callers can supply an already rounded number.
+    expect(() => encodePersistedCursor(id, Number("9007199254740993"))).toThrow(StreamProtocolError);
+    // @ts-expect-error A storage adapter can return malformed data.
+    expect(() => decodePersistedCursor([id])).toThrow(StreamPersistenceError);
+  });
+
   it("ships a storage helper whose opaque get value contains id and offset", () => {
     const values = new Map<string, string>();
     const storage = {

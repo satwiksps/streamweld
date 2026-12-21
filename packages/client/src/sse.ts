@@ -10,11 +10,12 @@ export interface ParsedSSEEvent {
 
 /** A byte-incremental, fatal-UTF-8 implementation of the SSE field grammar. */
 export class IncrementalSSEParser {
-  readonly #decoder = new TextDecoder("utf-8", { fatal: true });
+  readonly #decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
   readonly #encoder = new TextEncoder();
   readonly #maxEventBytes: number;
   #pending = "";
   #started = false;
+  #skipLF = false;
   #finished = false;
   #eventBytes = 0;
   #data: string[] = [];
@@ -39,14 +40,7 @@ export class IncrementalSSEParser {
     } catch (error) {
       throw new StreamProtocolError("SSE response contains invalid UTF-8", { cause: error });
     }
-    if (!this.#started) {
-      this.#started = true;
-      if (decoded.startsWith("\uFEFF")) decoded = decoded.slice(1);
-    }
-    this.#pending += decoded;
-    const events = this.#consumeLines(false);
-    this.#boundPendingLine();
-    return events;
+    return this.#consumeLines(decoded);
   }
 
   finish(): ParsedSSEEvent[] {
@@ -58,12 +52,7 @@ export class IncrementalSSEParser {
     } catch (error) {
       throw new StreamProtocolError("SSE response ends with incomplete UTF-8", { cause: error });
     }
-    if (!this.#started) {
-      this.#started = true;
-      if (decoded.startsWith("\uFEFF")) decoded = decoded.slice(1);
-    }
-    this.#pending += decoded;
-    const events = this.#consumeLines(true);
+    const events = this.#consumeLines(decoded);
     // WHATWG event streams discard an event that has not been terminated by
     // a blank line. Advancing its id would skip a truncated event on resume.
     this.#pending = "";
@@ -71,23 +60,32 @@ export class IncrementalSSEParser {
     return events;
   }
 
-  #consumeLines(final: boolean): ParsedSSEEvent[] {
+  #consumeLines(decoded: string): ParsedSSEEvent[] {
     const events: ParsedSSEEvent[] = [];
-    let start = 0;
-    for (let index = 0; index < this.#pending.length; index += 1) {
-      const character = this.#pending[index];
+    if (decoded.length === 0) return events;
+    // Handle the initial BOM once, even if its bytes span multiple reads.
+    let start = !this.#started && decoded.startsWith("\uFEFF") ? 1 : 0;
+    this.#started = true;
+    for (let index = start; index < decoded.length; index += 1) {
+      const character = decoded[index];
+      // CR terminates the line immediately. Only its optional LF may need
+      // to wait for the next network read.
+      if (this.#skipLF) {
+        this.#skipLF = false;
+        if (character === "\n") {
+          start = index + 1;
+          continue;
+        }
+      }
       if (character !== "\r" && character !== "\n") continue;
-      if (character === "\r" && index + 1 === this.#pending.length && !final) break;
-
-      const hasLF = character === "\r" && this.#pending[index + 1] === "\n";
-      const line = this.#pending.slice(start, index);
-      this.#account(line);
-      const event = this.#processLine(line);
+      this.#skipLF = character === "\r";
+      this.#append(decoded.slice(start, index));
+      const event = this.#processLine(this.#pending);
+      this.#pending = "";
       if (event !== null) events.push(event);
-      if (hasLF) index += 1;
       start = index + 1;
     }
-    this.#pending = this.#pending.slice(start);
+    this.#append(decoded.slice(start));
     return events;
   }
 
@@ -151,19 +149,12 @@ export class IncrementalSSEParser {
     this.#eventBytes = 0;
   }
 
-  #account(line: string): void {
-    this.#eventBytes += this.#encoder.encode(line).byteLength;
+  #append(fragment: string): void {
+    if (fragment.length === 0) return;
+    this.#eventBytes += this.#encoder.encode(fragment).byteLength;
     if (this.#eventBytes > this.#maxEventBytes) {
       throw new StreamProtocolError(`SSE event exceeds ${String(this.#maxEventBytes)} bytes`);
     }
-  }
-
-  #boundPendingLine(): void {
-    const incompleteLine = this.#pending.endsWith("\r")
-      ? this.#pending.slice(0, -1)
-      : this.#pending;
-    if (this.#eventBytes + this.#encoder.encode(incompleteLine).byteLength > this.#maxEventBytes) {
-      throw new StreamProtocolError(`SSE event exceeds ${String(this.#maxEventBytes)} bytes`);
-    }
+    this.#pending += fragment;
   }
 }
